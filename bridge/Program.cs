@@ -31,11 +31,13 @@ sealed class ControlWindow:Form {
     }
     public ControlWindow(){
         Text="Night Route — moduł Spotify";
-        Width=570;Height=220;StartPosition=FormStartPosition.CenterScreen;
+        Width=570;Height=260;StartPosition=FormStartPosition.CenterScreen;
         var explanation=new Label{Dock=DockStyle.Top,Height=62,Text="Wklej ten kod do ustawień tapety w Wallpaper Engine. Kod pozostaje taki sam po ponownym uruchomieniu.",Padding=new Padding(12)};
         var code=new TextBox{Dock=DockStyle.Top,Text=token,ReadOnly=true};
+        var copy=new Button{Dock=DockStyle.Top,Height=34,Text="Kopiuj kod"};
+        copy.Click+=(_,_)=>{try{Clipboard.SetText(token);copy.Text="Skopiowano";}catch(System.Runtime.InteropServices.ExternalException){MessageBox.Show(this,"Nie udało się skopiować kodu. Zaznacz go i skopiuj ręcznie.","Night Route");}};
         var status=new Label{Dock=DockStyle.Top,Height=52,Text="Moduł działa lokalnie. Zamknięcie okna wyłącza sterowanie.",Padding=new Padding(12)};
-        Controls.Add(status);Controls.Add(code);Controls.Add(explanation);
+        Controls.Add(status);Controls.Add(copy);Controls.Add(code);Controls.Add(explanation);
         Shown+=(_,_)=>{timer.Tick+=(_,_)=>media.Poll();timer.Start();StartServer();};
         FormClosed+=(_,_)=>{timer.Stop();server.Close();media.Cover?.Dispose();};
     }
