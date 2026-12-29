@@ -105,11 +105,11 @@ sealed class Media {
         Program.Log($"art {ArtId}: {Title} / {Artist}");
     }
     readonly SemaphoreSlim queue=new(1,1);
-    public async void Command(string action,double pos=0){
+    public async Task<bool> Command(string action,double pos=0){
         var s=session;
-        if(s==null){ Note("URUCHOM SPOTIFY");return; }
-        if(action=="seek"&&!Seekable){Note("PRZEWIJANIE NIEDOSTĘPNE");return;}
-        if(action=="shuffle"&&!CanShuffle||action=="repeat"&&!CanRepeat){Note("NIEDOSTĘPNE W SPOTIFY");return;}
+        if(s==null){ Note("URUCHOM SPOTIFY");return false; }
+        if(action=="seek"&&!Seekable){Note("PRZEWIJANIE NIEDOSTĘPNE");return false;}
+        if(action=="shuffle"&&!CanShuffle||action=="repeat"&&!CanRepeat){Note("NIEDOSTĘPNE W SPOTIFY");return false;}
         await queue.WaitAsync();
         try{
             pos=Math.Clamp(pos,0,Math.Max(0,End-.35));
@@ -130,7 +130,8 @@ sealed class Media {
                 delay=Program.Now+.32;nextPoll=delay;
                 if(action is "next" or "prev")changed=true;
             }else Note("SPOTIFY  /  BRAK ODPOWIEDZI");
-        }catch(Exception e){Note("SPOTIFY  /  BRAK POŁĄCZENIA");Program.Log(e.Message);}
+            return ok;
+        }catch(Exception e){Note("SPOTIFY  /  BRAK POŁĄCZENIA");Program.Log(e.Message);return false;}
         finally{queue.Release();}
     }
 }

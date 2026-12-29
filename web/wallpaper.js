@@ -5,7 +5,7 @@ function resize(){const s=Math.min(innerWidth/1672,innerHeight/941);scene.style.
 addEventListener('resize',resize);resize();
 function mediaProperties(e){title.textContent=e.title||'Night Route';artist.textContent=e.artist||'Uruchom Spotify'}
 function mediaThumbnail(e){if(e.thumbnail&&!e.thumbnail.endsWith(','))cover.src=e.thumbnail;else cover.removeAttribute('src')}
-function mediaPlayback(e){playback=e.state===window.wallpaperMediaIntegration?.PLAYBACK_PLAYING;toggle.textContent=playback?'Ⅱ':'▶';updated=performance.now()}
+function mediaPlayback(e){const now=performance.now();if(playback&&duration>0)position=Math.min(duration,position+(now-updated)/1000);playback=e.state===window.wallpaperMediaIntegration?.PLAYBACK_PLAYING;toggle.textContent=playback?'Ⅱ':'▶';updated=now}
 function mediaTimeline(e){position=e.position||0;duration=e.duration||0;updated=performance.now()}
 window.wallpaperRegisterMediaPropertiesListener?.(mediaProperties);
 window.wallpaperRegisterMediaThumbnailListener?.(mediaThumbnail);
@@ -21,6 +21,7 @@ async function command(action,seconds){
  if(!/^[A-F0-9]{48}$/.test(pairingCode)){notice('Wpisz kod modułu w ustawieniach tapety');return}
  try{
   const response=await fetch('http://127.0.0.1:49173/',{method:'POST',headers:{'Content-Type':'application/json','X-Night-Route-Token':pairingCode},body:JSON.stringify({action,position:seconds||0})});
+  if(response.status===409){notice('Spotify nie wykonało polecenia');return}
   if(!response.ok)throw Error('control unavailable');
  }catch{notice('Uruchom moduł i sprawdź kod')}
 }

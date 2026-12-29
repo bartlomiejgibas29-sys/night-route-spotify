@@ -15,12 +15,24 @@ static class Program {
 sealed class ControlWindow:Form {
     readonly Media media=new();
     readonly HttpListener server=new();
-    readonly string token=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+    readonly string token=LoadToken();
     readonly System.Windows.Forms.Timer timer=new(){Interval=400};
+    static string LoadToken(){
+        string directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NightRoute");
+        Directory.CreateDirectory(directory);
+        string path=Path.Combine(directory,"pairing-code.txt");
+        if(File.Exists(path)){
+            string saved=File.ReadAllText(path).Trim();
+            if(saved.Length==48 && saved.All(c=>c is >= '0' and <= '9' or >= 'A' and <= 'F'))return saved;
+        }
+        string fresh=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        File.WriteAllText(path,fresh);
+        return fresh;
+    }
     public ControlWindow(){
         Text="Night Route — moduł Spotify";
         Width=570;Height=220;StartPosition=FormStartPosition.CenterScreen;
-        var explanation=new Label{Dock=DockStyle.Top,Height=62,Text="Wklej ten kod do ustawień tapety w Wallpaper Engine. Kod zmienia się po ponownym uruchomieniu modułu.",Padding=new Padding(12)};
+        var explanation=new Label{Dock=DockStyle.Top,Height=62,Text="Wklej ten kod do ustawień tapety w Wallpaper Engine. Kod pozostaje taki sam po ponownym uruchomieniu.",Padding=new Padding(12)};
         var code=new TextBox{Dock=DockStyle.Top,Text=token,ReadOnly=true};
         var status=new Label{Dock=DockStyle.Top,Height=52,Text="Moduł działa lokalnie. Zamknięcie okna wyłącza sterowanie.",Padding=new Padding(12)};
         Controls.Add(status);Controls.Add(code);Controls.Add(explanation);
@@ -45,8 +57,9 @@ sealed class ControlWindow:Form {
         if(origin=="null"){res.Headers.Add("Access-Control-Allow-Origin","null");res.Headers.Add("Vary","Origin");}
         res.Headers.Add("Access-Control-Allow-Headers","Content-Type, X-Night-Route-Token");
         res.Headers.Add("Access-Control-Allow-Methods","POST, OPTIONS");
+        if(req.Headers["Access-Control-Request-Private-Network"]=="true")res.Headers.Add("Access-Control-Allow-Private-Network","true");
         if(req.HttpMethod=="OPTIONS"){res.StatusCode=204;res.Close();return;}
-        if(req.HttpMethod!="POST" || req.Headers["X-Night-Route-Token"]!=token || req.ContentLength64>512){
+        if(req.HttpMethod!="POST" || req.Headers["X-Night-Route-Token"]!=token || req.ContentLength64<0 || req.ContentLength64>512){
             res.StatusCode=403;res.Close();return;
         }
         try {
@@ -55,11 +68,10 @@ sealed class ControlWindow:Form {
             string action=json.RootElement.GetProperty("action").GetString()??"";
             if(action=="status"){
                 res.StatusCode=200;
-            }else if(action is "play" or "pause" or "prev" or "next" or "seek"){
+            }else if(action is "play" or "pause" or "prev" or "next" or "seek" or "shuffle" or "repeat"){
                 double value=action=="seek"?json.RootElement.GetProperty("position").GetDouble():0;
                 if(!double.IsFinite(value))throw new FormatException();
-                media.Command(action,value);
-                res.StatusCode=202;
+                res.StatusCode=await media.Command(action,value)?200:409;
             }else res.StatusCode=400;
         }catch {res.StatusCode=400;}
         res.Close();
