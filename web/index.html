@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Route</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene">
+  <img id="background" src="background.png" alt="">
+  <div id="player">
+    <canvas id="ring" width="420" height="420"></canvas>
+    <img id="cover" alt="Okładka utworu">
+    <div id="title">Night Route</div><div id="artist">Uruchom Spotify</div>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Pozycja utworu">
+    <div id="buttons"><button data-command="prev" aria-label="Poprzedni">◀◀</button><button data-command="toggle" aria-label="Odtwarzaj lub pauzuj">▶</button><button data-command="next" aria-label="Następny">▶▶</button></div>
+    <div id="message"></div>
+  </div>
+</div>
+<script src="wallpaper.js"></script>
+</body>
+</html>
+
